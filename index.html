@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MCU Watch Tracker</title>
+<style>
+* { box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 20px; }
+.container { max-width: 900px; margin: 0 auto; }
+h1 { text-align: center; color: #f87171; }
+.progress { background: #1e293b; border-radius: 10px; padding: 15px; margin: 20px 0; text-align: center; }
+.phase { margin: 30px 0; }
+.phase h2 { border-bottom: 2px solid #ef4444; padding-bottom: 5px; }
+.item { display: flex; align-items: center; padding: 10px; margin: 5px 0; background: #1e293b; border-radius: 8px; }
+.item.watched { opacity: 0.5; text-decoration: line-through; }
+.item input { margin-right: 12px; width: 20px; height: 20px; }
+.stats { font-size: 1.2em; }
+button { background: #ef4444; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; margin: 5px; }
+button:hover { background: #dc2626; }
+</style>
+</head>
+<body>
+<div class="container">
+<h1>MCU Watch Tracker</h1>
+<div class="progress">
+<div class="stats" id="stats">0 / 0 переглянуто</div>
+<div id="percent">0%</div>
+<button onclick="resetAll()">Скинути все</button>
+</div>
+<div id="list"></div>
+</div>
+
+<script>
+const items = [
+  {phase: "Фаза 1", title: "Залізна людина (2008)", id: "im1"},
+  {phase: "Фаза 1", title: "Неймовірний Халк (2008)", id: "hulk"},
+  {phase: "Фаза 1", title: "Залізна людина 2 (2010)", id: "im2"},
+  {phase: "Фаза 1", title: "Тор (2011)", id: "thor1"},
+  {phase: "Фаза 1", title: "Капітан Америка: Перший месник (2011)", id: "ca1"},
+  {phase: "Фаза 1", title: "Месники (2012)", id: "av1"},
+  {phase: "Фаза 2", title: "Залізна людина 3 (2013)", id: "im3"},
+  {phase: "Фаза 2", title: "Тор: Царство темряви (2013)", id: "thor2"},
+  {phase: "Фаза 2", title: "Капітан Америка: Зимовий солдат (2014)", id: "ca2"},
+  {phase: "Фаза 2", title: "Вартові Галактики (2014)", id: "gotg1"},
+  {phase: "Фаза 2", title: "Месники: Ера Альтрона (2015)", id: "av2"},
+  {phase: "Фаза 2", title: "Людина-мураха (2015)", id: "am1"},
+  {phase: "Фаза 3", title: "Капітан Америка: Громадянська війна (2016)", id: "ca3"},
+  {phase: "Фаза 3", title: "Доктор Стрендж (2016)", id: "ds1"},
+  {phase: "Фаза 3", title: "Вартові Галактики 2 (2017)", id: "gotg2"},
+  {phase: "Фаза 3", title: "Людина-павук: Повернення додому (2017)", id: "sm1"},
+  {phase: "Фаза 3", title: "Тор: Раґнарок (2017)", id: "thor3"},
+  {phase: "Фаза 3", title: "Чорна Пантера (2018)", id: "bp1"},
+  {phase: "Фаза 3", title: "Месники: Війна нескінченності (2018)", id: "av3"},
+  {phase: "Фаза 3", title: "Людина-мураха і Оса (2018)", id: "am2"},
+  {phase: "Фаза 3", title: "Капітан Марвел (2019)", id: "cm"},
+  {phase: "Фаза 3", title: "Месники: Завершення (2019)", id: "av4"},
+  {phase: "Фаза 3", title: "Людина-павук: Далеко від дому (2019)", id: "sm2"},
+  {phase: "Фаза 4", title: "Чорна вдова (2021)", id: "bw"},
+  {phase: "Фаза 4", title: "Шан-Чі та легенда десяти кілець (2021)", id: "sc"},
+  {phase: "Фаза 4", title: "Вічні (2021)", id: "eternals"},
+  {phase: "Фаза 4", title: "Людина-павук: Немає шляху додому (2021)", id: "sm3"},
+  {phase: "Фаза 4", title: "Доктор Стрендж у мультивсесвіті божевілля (2022)", id: "ds2"},
+  {phase: "Фаза 4", title: "Тор: Кохання і грім (2022)", id: "thor4"},
+  {phase: "Фаза 4", title: "Чорна Пантера: Ваканда назавжди (2022)", id: "bp2"},
+  {phase: "Фаза 5", title: "Людина-мураха і Оса: Квантоманія (2023)", id: "am3"},
+  {phase: "Фаза 5", title: "Вартові Галактики 3 (2023)", id: "gotg3"},
+  {phase: "Фаза 5", title: "Марвели (2023)", id: "marvels"},
+  {phase: "Фаза 5", title: "Дедпул і Росомаха (2024)", id: "dpw"},
+  {phase: "Фаза 5", title: "Капітан Америка: Новий світ (2025)", id: "ca4"},
+  {phase: "Фаза 5", title: "Громовержці* (2025)", id: "tb"},
+  {phase: "Фаза 6", title: "Фантастична четвірка: Перші кроки (2025)", id: "ff"},
+  {phase: "Фаза 6", title: "Людина-павук: Новий день (2026)", id: "sm4"},
+  {phase: "Фаза 6", title: "Месники: Судний день (2026)", id: "av5"}
+];
+
+function loadState() {
+  const saved = localStorage.getItem('mcu-watched');
+  return saved ? JSON.parse(saved) : {};
+}
+
+function saveState(state) {
+  localStorage.setItem('mcu-watched', JSON.stringify(state));
+}
+
+function render() {
+  const state = loadState();
+  const list = document.getElementById('list');
+  list.innerHTML = '';
+  let currentPhase = '';
+  let watched = 0;
+  
+  items.forEach(item => {
+    if (item.phase !== currentPhase) {
+      currentPhase = item.phase;
+      const h2 = document.createElement('h2');
+      h2.textContent = currentPhase;
+      list.appendChild(h2);
+    }
+    const div = document.createElement('div');
+    div.className = 'item' + (state[item.id] ? ' watched' : '');
+    const cb = document.createElement('input');
+    cb.type = 'checkbox';
+    cb.checked = !!state[item.id];
+    cb.onchange = () => {
+      state[item.id] = cb.checked;
+      saveState(state);
+      render();
+    };
+    div.appendChild(cb);
+    div.appendChild(document.createTextNode(item.title));
+    list.appendChild(div);
+    if (state[item.id]) watched++;
+  });
+  
+  const total = items.length;
+  const pct = total ? Math.round(watched / total * 100) : 0;
+  document.getElementById('stats').textContent = watched + ' / ' + total + ' переглянуто';
+  document.getElementById('percent').textContent = pct + '%';
+}
+
+function resetAll() {
+  if (confirm('Скинути всі відмітки?')) {
+    localStorage.removeItem('mcu-watched');
+    render();
+  }
+}
+
+render();
+</script>
+</body>
+</html>
